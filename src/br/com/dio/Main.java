@@ -1,18 +1,16 @@
 package br.com.dio;
 
 import br.com.dio.model.Board;
+import br.com.dio.model.Difficulty;
 import br.com.dio.model.Space;
+import br.com.dio.util.SudokuGenerator;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Scanner;
-import java.util.stream.Stream;
 
 import static br.com.dio.util.BoardTemplate.BOARD_TEMPLATE;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
-import static java.util.stream.Collectors.toMap;
 
 public class Main {
 
@@ -23,11 +21,6 @@ public class Main {
     private final static int BOARD_LIMIT = 9;
 
     public static void main(String[] args) {
-        final var positions = Stream.of(args)
-                .collect(toMap(
-                        k -> k.split(";")[0],
-                        v -> v.split(";")[1]
-                ));
         var option = -1;
         while (true){
             System.out.println("Selecione uma das opções a seguir");
@@ -43,7 +36,7 @@ public class Main {
             option = scanner.nextInt();
 
             switch (option){
-                case 1 -> startGame(positions);
+                case 1 -> startGame();
                 case 2 -> inputNumber();
                 case 3 -> removeNumber();
                 case 4 -> showCurrentGame();
@@ -56,26 +49,35 @@ public class Main {
         }
     }
 
-    private static void startGame(final Map<String, String> positions) {
-        if (nonNull(board)){
-            System.out.println("O jogo já foi iniciado");
-            return;
-        }
-
-        List<List<Space>> spaces = new ArrayList<>();
-        for (int i = 0; i < BOARD_LIMIT; i++) {
-            spaces.add(new ArrayList<>());
-            for (int j = 0; j < BOARD_LIMIT; j++) {
-                var positionConfig = positions.get("%s,%s".formatted(i, j));
-                var expected = Integer.parseInt(positionConfig.split(",")[0]);
-                var fixed = Boolean.parseBoolean(positionConfig.split(",")[1]);
-                var currentSpace = new Space(expected, fixed);
-                spaces.get(i).add(currentSpace);
+    private static void startGame() {
+        if (nonNull(board)) {
+            System.out.println("Um jogo já está em andamento. Deseja iniciar um novo e descartar o atual? (sim/não)");
+            String response = scanner.next();
+            if (!response.equalsIgnoreCase("sim")) {
+                System.out.println("Continuando com o jogo atual.");
+                return;
             }
         }
 
-        board = new Board(spaces);
-        System.out.println("O jogo está pronto para começar");
+        System.out.println("Selecione a dificuldade:");
+        System.out.println("1 - Fácil");
+        System.out.println("2 - Médio");
+        System.out.println("3 - Difícil");
+
+        int choice = runUntilGetValidNumber(1, 3);
+        Difficulty difficulty = switch (choice) {
+            case 1 -> Difficulty.EASY;
+            case 2 -> Difficulty.MEDIUM;
+            case 3 -> Difficulty.HARD;
+            default -> Difficulty.EASY; // Opção de fallback, não deve ocorrer
+        };
+
+        SudokuGenerator generator = new SudokuGenerator();
+        List<List<Space>> generatedSpaces = generator.generate(difficulty);
+        board = new Board(generatedSpaces);
+
+        System.out.println("Novo jogo iniciado na dificuldade " + difficulty.name() + ". Boa sorte!");
+        showCurrentGame();
     }
 
 
